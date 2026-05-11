@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Transaction Details – Binance</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary: #0b0e11;
+    --bg-secondary: #161a1e;
+    --bg-card: #1e2329;
+    --bg-hover: #2b3139;
+    --border: #2b3139;
+    --border-light: #363c45;
+    --yellow: #f0b90b;
+    --yellow-dim: rgba(240,185,11,0.12);
+    --yellow-glow: rgba(240,185,11,0.25);
+    --green: #03a66d;
+    --green-dim: rgba(3,166,109,0.12);
+    --red: #cf304a;
+    --text-primary: #eaecef;
+    --text-secondary: #848e9c;
+    --text-muted: #5e6673;
+    --pending: #f0b90b;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 16px;
+    --radius-xl: 24px;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'Sora', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── EDUCATIONAL BADGE ─── */
+  .edu-banner {
+    width: 100%;
+    background: linear-gradient(90deg, #cf304a 0%, #b02a3e 50%, #cf304a 100%);
+    background-size: 200% 100%;
+    animation: bannerShift 4s linear infinite;
+    text-align: center;
+    padding: 10px 16px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: #fff;
+    text-transform: uppercase;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+  }
+  .edu-banner span { opacity: 0.7; margin: 0 16px; }
+  @keyframes bannerShift {
+    0%   { background-position: 0% 0; }
+    100% { background-position: 200% 0; }
+  }
+
+  /* ─── TOPBAR ─── */
+  .topbar {
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 32px;
+    height: 64px;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+  }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: var(--yellow);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 700; color: #000;
+  }
+  .logo-text {
+    font-size: 20px; font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: -0.5px;
+  }
+  .logo-text span { color: var(--yellow); }
+  .topbar-right {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .topbar-btn {
+    background: none; border: 1px solid var(--border-light);
+    color: var(--text-secondary); padding: 7px 16px;
+    border-radius: var(--radius-sm); font-size: 13px;
+    font-family: 'Sora', sans-serif; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .topbar-btn:hover { border-color: var(--yellow); color: var(--yellow); }
+  .topbar-btn.primary {
+    background: var(--yellow); border-color: var(--yellow);
+    color: #000; font-weight: 600;
+  }
+  .topbar-btn.primary:hover { background: #d4a409; }
+
+  /* ─── MAIN LAYOUT ─── */
+  .main {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+  }
+
+  /* ─── BREADCRUMB ─── */
+  .breadcrumb {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; color: var(--text-muted);
+    margin-bottom: 28px;
+  }
+  .breadcrumb a { color: var(--text-muted); text-decoration: none; transition: color 0.2s; }
+  .breadcrumb a:hover { color: var(--yellow); }
+  .breadcrumb .sep { color: var(--border-light); }
+  .breadcrumb .current { color: var(--text-secondary); }
+
+  /* ─── CARD ─── */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* ─── CARD HEADER ─── */
+  .card-header {
+    padding: 28px 32px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .header-left { flex: 1; }
+  .tx-type-label {
+    font-size: 11px; font-weight: 600; letter-spacing: 2px;
+    text-transform: uppercase; color: var(--text-muted);
+    margin-bottom: 10px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .tx-type-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--yellow);
+    animation: pulse-dot 1.5s ease-in-out infinite;
+  }
+  @keyframes pulse-dot {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50%      { opacity: 0.4; transform: scale(0.7); }
+  }
+  .tx-title {
+    font-size: 26px; font-weight: 700;
+    letter-spacing: -0.5px; color: var(--text-primary);
+    display: flex; align-items: baseline; gap: 10px;
+    flex-wrap: wrap;
+  }
+  .tx-title .coin-badge {
+    font-size: 13px; font-weight: 600;
+    background: var(--yellow-dim); color: var(--yellow);
+    border: 1px solid rgba(240,185,11,0.3);
+    padding: 3px 10px; border-radius: 20px;
+    vertical-align: middle;
+    letter-spacing: 0.5px;
+  }
+  .tx-subtitle {
+    font-size: 13px; color: var(--text-muted);
+    margin-top: 6px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  /* ─── STATUS BADGE ─── */
+  .status-badge {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--yellow-dim);
+    border: 1px solid rgba(240,185,11,0.3);
+    border-radius: 20px;
+    padding: 8px 16px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .status-pulse {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--yellow);
+    position: relative;
+  }
+  .status-pulse::after {
+    content: '';
+    position: absolute; inset: -3px;
+    border-radius: 50%;
+    border: 2px solid var(--yellow);
+    animation: ring-pulse 1.4s ease-out infinite;
+    opacity: 0;
+  }
+  @keyframes ring-pulse {
+    0%   { transform: scale(0.8); opacity: 0.8; }
+    100% { transform: scale(1.8); opacity: 0; }
+  }
+  .status-text {
+    font-size: 13px; font-weight: 600;
+    color: var(--yellow); letter-spacing: 0.5px;
+  }
+
+  /* ─── AMOUNT SECTION ─── */
+  .amount-section {
+    padding: 28px 32px;
+    background: linear-gradient(135deg, rgba(240,185,11,0.04) 0%, transparent 60%);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 20px;
+  }
+  .amount-main { }
+  .amount-big {
+    font-size: 42px; font-weight: 700;
+    letter-spacing: -1px; color: var(--text-primary);
+    line-height: 1;
+    display: flex; align-items: baseline; gap: 10px;
+  }
+  .amount-big .unit {
+    font-size: 20px; color: var(--yellow); font-weight: 600;
+  }
+  .amount-usd {
+    font-size: 16px; color: var(--text-muted);
+    margin-top: 6px; font-family: 'IBM Plex Mono', monospace;
+  }
+  .amount-meta {
+    text-align: right;
+  }
+  .meta-item { margin-bottom: 8px; }
+  .meta-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+  .meta-value { font-size: 14px; color: var(--text-primary); font-weight: 500; margin-top: 2px; font-family: 'IBM Plex Mono', monospace; }
+
+  /* ─── CONFIRMATION BAR ─── */
+  .confirmation-section {
+    padding: 24px 32px;
+    border-bottom: 1px solid var(--border);
+  }
+  .conf-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 10px;
+  }
+  .conf-label { font-size: 13px; color: var(--text-secondary); font-weight: 500; }
+  .conf-count {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px; font-weight: 600;
+    color: var(--yellow);
+  }
+  .progress-track {
+    width: 100%; height: 6px;
+    background: var(--bg-hover);
+    border-radius: 99px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--yellow) 0%, #f5d02a 100%);
+    border-radius: 99px;
+    transition: width 0.8s cubic-bezier(0.4,0,0.2,1);
+    position: relative;
+    overflow: hidden;
+  }
+  .progress-fill::after {
+    content: '';
+    position: absolute; top: 0; left: -100%;
+    width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
+    animation: shimmer 1.8s ease-in-out infinite;
+  }
+  @keyframes shimmer {
+    0%   { left: -100%; }
+    100% { left: 200%; }
+  }
+  .conf-note {
+    font-size: 12px; color: var(--text-muted);
+    margin-top: 8px; font-family: 'IBM Plex Mono', monospace;
+  }
+
+  /* ─── DETAIL ROWS ─── */
+  .detail-grid {
+    padding: 8px 32px;
+  }
+  .detail-row {
+    display: flex; align-items: flex-start;
+    justify-content: space-between;
+    padding: 16px 0;
+    border-bottom: 1px solid rgba(43,49,57,0.6);
+    gap: 20px;
+  }
+  .detail-row:last-child { border-bottom: none; }
+  .detail-key {
+    font-size: 13px; color: var(--text-muted);
+    font-weight: 400; flex-shrink: 0; min-width: 130px;
+  }
+  .detail-val {
+    font-size: 13px; color: var(--text-primary);
+    font-weight: 500; text-align: right; word-break: break-all;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .detail-val.hash {
+    font-size: 11.5px; color: var(--text-secondary);
+    letter-spacing: 0.2px;
+  }
+  .detail-val .copy-group {
+    display: flex; align-items: center; gap: 8px;
+    justify-content: flex-end; flex-wrap: wrap;
+  }
+  .copy-btn {
+    background: var(--bg-hover); border: 1px solid var(--border-light);
+    color: var(--text-muted); padding: 3px 10px;
+    border-radius: var(--radius-sm); font-size: 11px; cursor: pointer;
+    font-family: 'Sora', sans-serif; font-weight: 500;
+    transition: all 0.2s; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .copy-btn:hover { background: var(--yellow-dim); border-color: rgba(240,185,11,0.4); color: var(--yellow); }
+  .copy-btn.copied { background: var(--green-dim); border-color: rgba(3,166,109,0.4); color: var(--green); }
+  .network-pill {
+    background: rgba(3,166,109,0.12);
+    color: var(--green); border: 1px solid rgba(3,166,109,0.3);
+    border-radius: 20px; padding: 2px 12px;
+    font-size: 12px; font-weight: 600; letter-spacing: 0.5px;
+    font-family: 'Sora', sans-serif;
+  }
+  .fee-row { color: var(--text-secondary); }
+
+  /* ─── SECTION DIVIDER ─── */
+  .section-title {
+    padding: 20px 32px 4px;
+    font-size: 11px; font-weight: 600; letter-spacing: 2px;
+    text-transform: uppercase; color: var(--text-muted);
+    border-top: 1px solid var(--border);
+    margin-top: 4px;
+  }
+
+  /* ─── TIMELINE ─── */
+  .timeline {
+    padding: 16px 32px 8px;
+  }
+  .tl-item {
+    display: flex; gap: 16px;
+    position: relative;
+    padding-bottom: 20px;
+  }
+  .tl-item:last-child { padding-bottom: 0; }
+  .tl-left {
+    display: flex; flex-direction: column; align-items: center;
+    width: 24px; flex-shrink: 0;
+  }
+  .tl-dot {
+    width: 24px; height: 24px; border-radius: 50%;
+    border: 2px solid;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; flex-shrink: 0;
+    position: relative; z-index: 1;
+  }
+  .tl-dot.done {
+    border-color: var(--green); color: var(--green);
+    background: var(--green-dim);
+  }
+  .tl-dot.active {
+    border-color: var(--yellow); color: var(--yellow);
+    background: var(--yellow-dim);
+    animation: tl-pulse 1.5s ease-in-out infinite;
+  }
+  .tl-dot.waiting {
+    border-color: var(--border-light); color: var(--text-muted);
+    background: var(--bg-hover);
+  }
+  @keyframes tl-pulse {
+    0%,100% { box-shadow: 0 0 0 0 var(--yellow-glow); }
+    50%      { box-shadow: 0 0 0 6px transparent; }
+  }
+  .tl-line {
+    width: 2px; flex: 1; min-height: 16px;
+    background: var(--border-light); margin: 2px 0;
+  }
+  .tl-item:last-child .tl-left .tl-line { display: none; }
+  .tl-content { flex: 1; padding-top: 2px; }
+  .tl-title { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+  .tl-item.waiting .tl-title { color: var(--text-muted); }
+  .tl-desc { font-size: 12px; color: var(--text-muted); margin-top: 3px; font-family: 'IBM Plex Mono', monospace; }
+
+  /* ─── ACTIONS ─── */
+  .card-actions {
+    padding: 24px 32px;
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px;
+    flex-wrap: wrap;
+  }
+  .action-btn {
+    padding: 12px 22px; border-radius: var(--radius-md);
+    font-family: 'Sora', sans-serif; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s; border: none;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .action-btn.primary {
+    background: var(--yellow); color: #000;
+    flex: 1; justify-content: center;
+  }
+  .action-btn.primary:hover { background: #d4a409; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(240,185,11,0.25); }
+  .action-btn.secondary {
+    background: var(--bg-hover); color: var(--text-secondary);
+    border: 1px solid var(--border-light);
+  }
+  .action-btn.secondary:hover { border-color: var(--yellow); color: var(--yellow); }
+  .action-btn.ghost {
+    background: none; color: var(--text-muted);
+    border: 1px solid var(--border); font-size: 13px; padding: 10px 18px;
+  }
+  .action-btn.ghost:hover { color: var(--text-primary); border-color: var(--border-light); }
+
+  /* ─── TOAST ─── */
+  #toast-container {
+    position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%);
+    z-index: 9999; display: flex; flex-direction: column; gap: 8px;
+    pointer-events: none;
+  }
+  .toast {
+    background: var(--bg-card); border: 1px solid var(--border-light);
+    border-radius: var(--radius-md); padding: 12px 20px;
+    font-size: 13px; font-weight: 500; color: var(--text-primary);
+    display: flex; align-items: center; gap: 10px;
+    animation: toast-in 0.3s cubic-bezier(0.34,1.56,0.64,1) forwards;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    white-space: nowrap;
+  }
+  .toast.fade-out { animation: toast-out 0.3s ease forwards; }
+  .toast .ti { font-size: 16px; }
+  .toast.success { border-color: rgba(3,166,109,0.4); }
+  .toast.success .ti { color: var(--green); }
+  .toast.error { border-color: rgba(207,48,74,0.4); }
+  .toast.error .ti { color: var(--red); }
+  @keyframes toast-in {
+    from { opacity: 0; transform: translateY(12px) scale(0.95); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes toast-out {
+    to { opacity: 0; transform: translateY(4px) scale(0.97); }
+  }
+
+  /* ─── LOADING DOTS ─── */
+  .live-indicator {
+    display: inline-flex; align-items: center; gap: 4px;
+    margin-left: 8px; vertical-align: middle;
+  }
+  .live-dot {
+    width: 4px; height: 4px; border-radius: 50%;
+    background: var(--yellow); opacity: 0.3;
+    animation: live-blink 1.2s ease-in-out infinite;
+  }
+  .live-dot:nth-child(2) { animation-delay: 0.2s; }
+  .live-dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes live-blink {
+    0%,80%,100% { opacity: 0.2; }
+    40%          { opacity: 1; }
+  }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 600px) {
+    .topbar { padding: 0 16px; }
+    .topbar-btn:not(.primary) { display: none; }
+    .card-header, .amount-section, .detail-grid, .timeline,
+    .card-actions, .section-title, .confirmation-section { padding-left: 20px; padding-right: 20px; }
+    .amount-big { font-size: 30px; }
+    .amount-big .unit { font-size: 16px; }
+    .tx-title { font-size: 20px; }
+    .card-actions { flex-direction: column; }
+    .action-btn.primary { width: 100%; }
+    .detail-key { min-width: 100px; font-size: 12px; }
+    .detail-val { font-size: 11px; }
+    .main { padding: 24px 12px 60px; }
+    .amount-section { flex-direction: column; }
+    .amount-meta { text-align: left; }
+  }
+</style>
+</head>
+<body>
+
+<!-- EDUCATIONAL BANNER -->
+<div class="edu-banner">
+   <span>•</span> Binance /  <span>•</span> Receipt <span>•</span> 
+</div>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <a class="logo" href="#">
+    <div class="logo-icon">B</div>
+    <div class="logo-text">Bin<span>ance</span></div>
+  </a>
+  <div class="topbar-right">
+    <button class="topbar-btn">Wallet</button>
+    <button class="topbar-btn">History</button>
+    <button class="topbar-btn primary">Dashboard</button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- BREADCRUMB -->
+  <div class="breadcrumb">
+    <a href="#">Wallet</a>
+    <span class="sep">›</span>
+    <a href="#">Transaction History</a>
+    <span class="sep">›</span>
+    <span class="current">Transaction Details</span>
+  </div>
+
+  <!-- CARD -->
+  <div class="card">
+
+    <!-- HEADER -->
+    <div class="card-header">
+      <div class="header-left">
+        <div class="tx-type-label">
+          <span class="tx-type-dot"></span>
+          Deposit · TRC20 Network
+        </div>
+        <div class="tx-title">
+          USDT Deposit
+          <span class="coin-badge">USDT</span>
+        </div>
+        <div class="tx-subtitle">may 12, 2026 · 00:15:06 AM UTC</div>
+      </div>
+      <div class="status-badge">
+        <div class="status-pulse"></div>
+        <div class="status-text">PENDING</div>
+      </div>
+    </div>
+
+    <!-- AMOUNT -->
+    <div class="amount-section">
+      <div class="amount-main">
+        <div class="amount-big">
+          120,000
+          <span class="unit">USDT</span>
+        </div>
+        <div class="amount-usd">≈ $120,000.00 USD</div>
+      </div>
+      <div class="amount-meta">
+        <div class="meta-item">
+          <div class="meta-label">Network Fee</div>
+          <div class="meta-value">372 USDT</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Net Amount</div>
+          <div class="meta-value">119,994.28 USDT</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONFIRMATIONS -->
+    <div class="confirmation-section">
+      <div class="conf-header">
+        <div class="conf-label">
+          Network Confirmations
+          <span class="live-indicator">
+            <span class="live-dot"></span>
+            <span class="live-dot"></span>
+            <span class="live-dot"></span>
+          </span>
+        </div>
+        <div class="conf-count" id="conf-display">810 / 3,000</div>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill" style="width:27%"></div>
+      </div>
+      <div class="conf-note" id="conf-note">27.0% complete · ~73 confirmations required to process</div>
+    </div>
+
+    <!-- TRANSACTION DETAILS -->
+    <div class="section-title">Transaction Details</div>
+    <div class="detail-grid">
+
+      <div class="detail-row">
+        <span class="detail-key">Transaction Type</span>
+        <span class="detail-val">USDT Deposit</span>
+      </div>
+
+      <div class="detail-row">
+        <span class="detail-key">Network</span>
+        <span class="detail-val"><span class="network-pill">TRC20</span></span>
+      </div>
+
+      <div class="detail-row">
+        <span class="detail-key">Route</span>
+        <span class="detail-val">Binance Wallet → Binance Wallet</span>
+      </div>
+
+      <div class="detail-row">
+        <span class="detail-key">Date / Time</span>
+        <span class="detail-val">may 12, 2026 · 00:15:06 AM</span>
+      </div>
+
+      <div class="detail-row">
+        <span class="detail-key">From Address</span>
+        <span class="detail-val hash">
+          <div class="copy-group">
+            <span>TBRYeMA5hPim3oNnnhBKTGors8aNY6Auq4</span>
+            <button class="copy-btn" onclick="copyText('0x8fA39cB2d93fA1cB7784eA913f82A1d66CAb91Fd', this)">⧉ Copy</button>
+          </div>
+        </span>
+      </div>
+
+      <div class="detail-row">
+        <span class="detail-key">To Address</span>
+        <span class="detail-val hash">
+          <div class="copy-group">
+            <span>TAGtiUNUzz7AYr2FcYGhXvV9PuB44geq74</span>
+            <button class="copy-btn" onclick="copyText('0xC91F0A72B1F45D92AEE9812B0dC8A32A7B2EE101', this)">⧉ Copy</button>
+          </div>
+        </span>
+      </div>
+
+      <div class="detail-row">
+        <span class="detail-key">Transaction Hash</span>
+        <span class="detail-val hash">
+          <div class="copy-group">
+            <span>0x7d92ab91c8e12d9a8827f0aa55f93c8b5d6f772ab11ff32a8f8e09d22fa8bc10</span>
+            <button class="copy-btn" onclick="copyText('0x7d92ab91c8e12d9a8827f0aa55f93c8b5d6f772ab11ff32a8f8e09d22fa8bc10', this)">⧉ Copy</button>
+          </div>
+        </span>
+      </div>
+
+      <div class="detail-row">
+        <span class="detail-key">Network Fee</span>
+        <span class="detail-val fee-row">372 USDT</span>
+      </div>
+
+      <div class="detail-row">
+        <span class="detail-key">Amount (Net)</span>
+        <span class="detail-val" style="color:var(--green); font-weight:700;">+119,994.28 USDT</span>
+      </div>
+
+    </div>
+
+    <!-- TIMELINE -->
+    <div class="section-title">Transfer Timeline</div>
+    <div class="timeline">
+
+      <div class="tl-item">
+        <div class="tl-left">
+          <div class="tl-dot done">✓</div>
+          <div class="tl-line"></div>
+        </div>
+        <div class="tl-content">
+          <div class="tl-title">Transfer Initiated</div>
+          <div class="tl-desc">may 12, 2026 · 00:15:06 AM — Sender signed & submitted transaction</div>
+        </div>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-left">
+          <div class="tl-dot done">✓</div>
+          <div class="tl-line"></div>
+        </div>
+        <div class="tl-content">
+          <div class="tl-title">Broadcast to Network</div>
+          <div class="tl-desc">may 12, 2026 · 00:15:06 AM — Transaction accepted into mempool</div>
+        </div>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-left">
+          <div class="tl-dot active">⟳</div>
+          <div class="tl-line"></div>
+        </div>
+        <div class="tl-content">
+          <div class="tl-title">Awaiting Confirmations</div>
+          <div class="tl-desc" id="tl-conf-text">810 of 3,000 confirmations received · In progress</div>
+        </div>
+      </div>
+
+      <div class="tl-item waiting">
+        <div class="tl-left">
+          <div class="tl-dot waiting">○</div>
+        </div>
+        <div class="tl-content">
+          <div class="tl-title">Credited to Wallet</div>
+          <div class="tl-desc">Pending · Will be credited once 3,000 confirmations are reached and the fee is completed</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ACTIONS -->
+    <div class="card-actions">
+      <button class="action-btn secondary" onclick="showExplorer()">🔍 View on Explorer</button>
+      <button class="action-btn ghost" onclick="shareDetails()">⤴ Share</button>
+      <button class="action-btn primary" onclick="copyHash()">⧉ Copy Transaction Hash</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toast-container"></div>
+
+<script>
+  // ─── CONFIRMATION COUNTER SIMULATION ───
+  let confirmations = 810;
+  const target = 3000;
+
+  function updateConfirmations() {
+    const inc = Math.floor(Math.random() * 4) + 1;
+    confirmations = Math.min(confirmations + inc, target);
+    const pct = ((confirmations / target) * 100).toFixed(1);
+    const remaining = target - confirmations;
+
+    document.getElementById('conf-display').textContent =
+      confirmations.toLocaleString() + ' / ' + target.toLocaleString();
+    document.getElementById('progress-fill').style.width = pct + '%';
+    document.getElementById('conf-note').textContent =
+      pct + '% complete · ~' + remaining.toLocaleString() + ' confirmations remaining';
+    document.getElementById('tl-conf-text').textContent =
+      confirmations.toLocaleString() + ' of ' + target.toLocaleString() + ' confirmations received · In progress';
+
+    if (confirmations >= target) {
+      clearInterval(confInterval);
+      document.getElementById('conf-note').textContent = '100% complete · Transaction confirmed!';
+      document.getElementById('tl-conf-text').textContent = 'All 3,000 confirmations received';
+      showToast('✓', 'Transaction confirmed!', 'success');
+    }
+  }
+
+  const confInterval = setInterval(updateConfirmations, 3200);
+
+  // ─── COPY UTILITY ───
+  function copyText(text, btn) {
+    navigator.clipboard.writeText(text).then(() => {
+      const orig = btn.innerHTML;
+      btn.innerHTML = '✓ Copied';
+      btn.classList.add('copied');
+      showToast('✓', 'Copied to clipboard', 'success');
+      setTimeout(() => {
+        btn.innerHTML = orig;
+        btn.classList.remove('copied');
+      }, 2000);
+    }).catch(() => {
+      showToast('✕', 'Copy failed', 'error');
+    });
+  }
+
+  function copyHash() {
+    copyText('0x7d92ab91c8e12d9a8827f0aa55f93c8b5d6f772ab11ff32a8f8e09d22fa8bc10', { innerHTML:'', classList:{ add:()=>{}, remove:()=>{} } });
+    showToast('✓', 'Transaction hash copied', 'success');
+  }
+
+  function showExplorer() {
+    showToast('ℹ', 'Explorer link is demo-only (mock data)', 'success');
+  }
+
+  function shareDetails() {
+    showToast('⤴', 'Share link generated (demo)', 'success');
+  }
+
+  // ─── TOAST ───
+  function showToast(icon, msg, type = 'success') {
+    const container = document.getElementById('toast-container');
+    const t = document.createElement('div');
+    t.className = 'toast ' + type;
+    t.innerHTML = `<span class="ti">${icon}</span><span>${msg}</span>`;
+    container.appendChild(t);
+    setTimeout(() => {
+      t.classList.add('fade-out');
+      setTimeout(() => t.remove(), 300);
+    }, 2800);
+  }
+
+  // Initial greeting toast
+  setTimeout(() => showToast('⟳', 'Live confirmation updates active', 'success'), 800);
+</script>
+
+</body>
+</html>
